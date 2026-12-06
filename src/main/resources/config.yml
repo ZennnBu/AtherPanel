@@ -1,6 +1,5 @@
 # AetherPanel configuration
 settings:
-  # Re-check operator status every time a protected GUI action is clicked.
   require-op: true
   close-menu-if-not-op: true
   audit-log-limit: 250
