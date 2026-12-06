@@ -386,7 +386,7 @@ public final class AetherPanel extends JavaPlugin implements Listener {
             case PLAYERS -> playersClick(player, holder.page, slot);
             case PROFILE -> profileClick(player, holder.target, slot);
             case CONFIRM -> confirmClick(player, holder.target, holder.action, slot);
-            case MODERATION -> { if (slot == 49) openDashboard(player); }
+            case MODERATION -> { if (slot == 45) openBanHistory(player, 0); else if (slot == 49) openDashboard(player); }
             case SERVER -> serverClick(player, slot);
             case PERFORMANCE -> { if (slot == 49) openDashboard(player); }
             case REPORTS -> reportsClick(player, slot);
@@ -577,7 +577,7 @@ public final class AetherPanel extends JavaPlugin implements Listener {
         List<String> open = reports.getStringList("open");
         for (int i = 0; i < Math.min(45, open.size()); i++)
             put(inv, i, Material.PAPER, "&eReport #" + (i + 1), "&7" + open.get(i), "&aClick to mark resolved");
-        put(inv, 47, Material.MAP, "&bOpen: " + open.size());
+        put(inv, 45, Material.MAP, "&bOpen: " + open.size());
         put(inv, 47, Material.BOOK, "&eResolved Report History", "&7View previously resolved reports");
         put(inv, 49, Material.ARROW, "&eBack to Dashboard");
         player.openInventory(inv);
