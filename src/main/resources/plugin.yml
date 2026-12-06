@@ -1,0 +1,15 @@
+name: AetherPanel
+version: '${version}'
+main: dev.zennbu.aetherpanel.AetherPanel
+api-version: '1.21'
+author: Zennbu
+description: Premium OP-only server administration suite.
+commands:
+  aetherpanel:
+    description: Opens the AetherPanel administration dashboard.
+    usage: /aetherpanel
+    aliases: [apanel]
+permissions:
+  aetherpanel.admin:
+    description: Allows access to AetherPanel. OP status is still required.
+    default: op
