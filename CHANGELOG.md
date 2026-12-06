@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2
+- Added OP-loss protection while staff inspect player inventories.
+- Added a report cooldown and queue size limit.
+
 ## 1.1.1
 - Added paginated ban history and resolved-report history.
 - Expanded in-GUI settings editor for tempban duration and player-list page size.
