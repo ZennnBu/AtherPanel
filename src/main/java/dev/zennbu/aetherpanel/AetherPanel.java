@@ -50,6 +50,7 @@ public final class AetherPanel extends JavaPlugin implements Listener {
     private long startedAt;
     private boolean maintenance;
     private BukkitTask maintenanceTask;
+    private AetherProfiler profiler;
 
     private enum Menu { DASHBOARD, PLAYERS, PROFILE, CONFIRM, MODERATION, SERVER, PERFORMANCE, REPORTS, BANS, WORLDS, WORLD_DETAIL, PLUGINS, ANALYTICS, SETTINGS, SEARCH, BAN_HISTORY, REPORT_HISTORY }
 
@@ -84,6 +85,8 @@ public final class AetherPanel extends JavaPlugin implements Listener {
         maintenance = getConfig().getBoolean("maintenance.enabled", false);
         Bukkit.getPluginManager().registerEvents(this, this);
         Bukkit.getPluginManager().registerEvents(new AetherTools(this), this);
+        profiler = new AetherProfiler(this);
+        profiler.start();
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             for (Player online : Bukkit.getOnlinePlayers()) {
                 if ((online.getOpenInventory().getTopInventory().getHolder() instanceof PanelHolder
@@ -103,6 +106,7 @@ public final class AetherPanel extends JavaPlugin implements Listener {
     @Override
     public void onDisable() {
         if (maintenanceTask != null) maintenanceTask.cancel();
+        if (profiler != null) profiler.stop();
         for (Player player : Bukkit.getOnlinePlayers()) {
             float[] old = frozenSpeeds.get(player.getUniqueId());
             if (old != null) { player.setWalkSpeed(old[0]); player.setFlySpeed(old[1]); }
@@ -396,6 +400,7 @@ public final class AetherPanel extends JavaPlugin implements Listener {
         double heapPercent = max <= 0 ? 0.0 : (used * 100.0 / max);
         put(inv, 20, Material.MAP, "&bLoaded Chunks", "&f" + chunks);
         put(inv, 22, Material.IRON_BLOCK, "&dLoaded Entities", "&f" + entities);
+        put(inv, 24, Material.COMPARATOR, "&e&lPlugin Profiler", "&7Runtime footprint and tick analysis", "&eClick to inspect");
         put(inv, 31, Material.ARMOR_STAND, "&eServer Snapshot",
                 "&7Loaded worlds: &f" + Bukkit.getWorlds().size(),
                 "&7Online players: &f" + Bukkit.getOnlinePlayers().size(),
@@ -432,7 +437,7 @@ public final class AetherPanel extends JavaPlugin implements Listener {
             case CONFIRM -> confirmClick(player, holder.target, holder.action, slot);
             case MODERATION -> { if (slot == 45) openBanHistory(player, 0); else if (slot == 49) openDashboard(player); }
             case SERVER -> serverClick(player, slot);
-            case PERFORMANCE -> { if (slot == 49) openDashboard(player); }
+            case PERFORMANCE -> { if (slot == 24) profiler.open(player); else if (slot == 49) openDashboard(player); }
             case REPORTS -> reportsClick(player, slot);
             case BANS -> bansClick(player, holder.page, slot);
             case WORLDS -> worldsClick(player, slot);
@@ -457,6 +462,7 @@ public final class AetherPanel extends JavaPlugin implements Listener {
             case 12 -> openServer(player);
             case 14 -> openModeration(player);
             case 16 -> openPerformance(player);
+            case 24 -> profiler.open(player);
             case 28 -> openReports(player);
             case 30 -> openBans(player, 0);
             case 32 -> openWorlds(player);
