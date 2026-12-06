@@ -766,6 +766,7 @@ public final class AetherPanel extends JavaPlugin implements Listener {
         PanelHolder holder = (PanelHolder) inv.getHolder();
         holder.data = query.toLowerCase(Locale.ROOT);
         List<Player> matches = Bukkit.getOnlinePlayers().stream()
+                .map(Player.class::cast)
                 .filter(target -> target.getName().toLowerCase(Locale.ROOT).contains(holder.data))
                 .sorted((a, b) -> a.getName().compareToIgnoreCase(b.getName())).toList();
         for (int i = 0; i < Math.min(45, matches.size()); i++) {
