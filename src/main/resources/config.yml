@@ -1,0 +1,27 @@
+# AetherPanel configuration
+settings:
+  # Re-check operator status every time a protected GUI action is clicked.
+  require-op: true
+  close-menu-if-not-op: true
+  audit-log-limit: 250
+  player-list-size: 45
+  default-tempban-minutes: 60
+
+messages:
+  prefix: "&8[&bAetherPanel&8] "
+  no-permission: "&cYou must be OP to use AetherPanel."
+  player-only: "&cThis command can only be used in-game."
+  reloaded: "&aConfiguration reloaded."
+
+gui:
+  title-prefix: "&8"
+  dashboard-title: "&8AetherPanel &7» Dashboard"
+  players-title: "&8AetherPanel &7» Players"
+  profile-title: "&8AetherPanel &7» Player Profile"
+  moderation-title: "&8AetherPanel &7» Moderation"
+  server-title: "&8AetherPanel &7» Server Control"
+  performance-title: "&8AetherPanel &7» Performance"
+
+maintenance:
+  enabled: false
+  kick-message: "&cServer is currently under maintenance."
