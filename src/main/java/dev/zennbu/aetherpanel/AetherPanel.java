@@ -150,8 +150,28 @@ public final class AetherPanel extends JavaPlugin implements Listener {
             sender.sendMessage("AetherPanel is an in-game OP dashboard.");
             return true;
         }
+        if (args.length > 0 && args[0].equalsIgnoreCase("report")) {
+            if (args.length < 3) {
+                player.sendMessage(color("&cUsage: /aetherpanel report <player> <reason>"));
+                return true;
+            }
+            String target = args[1];
+            String reason = String.join(" ", java.util.Arrays.copyOfRange(args, 2, args.length));
+            if (reason.length() > 180) reason = reason.substring(0, 180);
+            List<String> open = reports.getStringList("open");
+            open.add(0, Instant.now() + " | " + player.getName() + " -> " + target + " | " + reason);
+            reports.set("open", open);
+            saveReports();
+            player.sendMessage(color("&aYour report has been sent to the staff team."));
+            return true;
+        }
         if (!isAuthorized(player)) {
             message(player, "no-permission");
+            return true;
+        }
+        if (args.length > 0 && args[0].equalsIgnoreCase("find")) {
+            if (args.length < 2) { player.sendMessage(color("&cUsage: /aetherpanel find <name>")); return true; }
+            openSearch(player, String.join(" ", java.util.Arrays.copyOfRange(args, 1, args.length)));
             return true;
         }
         if (args.length > 0 && args[0].equalsIgnoreCase("reload")) {
@@ -208,9 +228,15 @@ public final class AetherPanel extends JavaPlugin implements Listener {
         long maxMb = Runtime.getRuntime().maxMemory() / 1_048_576;
         long uptime = Math.max(0, (System.currentTimeMillis() - startedAt) / 1000);
         put(inv, 10, Material.PLAYER_HEAD, "&b&lPlayer Management", "&7Online: &f" + Bukkit.getOnlinePlayers().size(), "&eClick to manage players");
-        put(inv, 12, Material.COMPARATOR, "&d&lServer Control", "&7World, weather, time and maintenance", "&eClick to open");
-        put(inv, 14, Material.WRITABLE_BOOK, "&6&lModeration Center", "&7Review recent staff actions", "&eClick to open");
+        put(inv, 12, Material.COMPARATOR, "&d&lServer Control", "&7Weather, time and maintenance", "&eClick to open");
+        put(inv, 14, Material.WRITABLE_BOOK, "&6&lModeration Center", "&7Staff actions and history", "&eClick to open");
         put(inv, 16, Material.BEACON, "&a&lPerformance Monitor", "&7TPS: &f" + formatTps(tps[0]), "&7Memory: &f" + usedMb + " / " + maxMb + " MB", "&eClick to inspect");
+        put(inv, 28, Material.BOOK, "&e&lPlayer Reports", "&7Open reports: &f" + reports.getStringList("open").size(), "&eReview and resolve reports");
+        put(inv, 30, Material.BARRIER, "&c&lBan Manager", "&7Review and remove active bans");
+        put(inv, 32, Material.GRASS_BLOCK, "&a&lWorld Manager", "&7Manage loaded worlds");
+        put(inv, 34, Material.COMMAND_BLOCK, "&d&lPlugin Overview", "&7Installed plugin status");
+        put(inv, 38, Material.GOLD_INGOT, "&6&lStaff Analytics", "&7Staff action overview");
+        put(inv, 40, Material.REPEATER, "&b&lPanel Settings", "&7Maintenance and panel options");
         put(inv, 31, Material.NETHER_STAR, "&b&lAETHERPANEL", "&7Premium server administration", "&7Uptime: &f" + formatDuration(uptime), "&7Online: &f" + Bukkit.getOnlinePlayers().size());
         put(inv, 49, Material.BARRIER, "&cClose", "&7Close this panel");
         player.openInventory(inv);
