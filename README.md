@@ -29,7 +29,7 @@ Only OP players can view and resolve reports in the admin panel.
 - Loaded-world overview and per-world time, weather, difficulty and daylight-cycle controls
 - Read-only plugin status and version overview
 - Staff action analytics based on the persistent audit log
-- Panel settings, maintenance mode and audit retention limit
+- Panel settings editor for maintenance, audit retention, temporary-ban duration and player page size
 - TPS, memory and entity/world snapshots
 - Persistent moderation audit log
 
@@ -38,4 +38,4 @@ Plugin overview is intentionally read-only: unloading or hot-reloading arbitrary
 
 ## Build
 Run `gradle --no-daemon clean test build` with JDK 25.
-GitHub Actions verifies the JAR structure and uploads `AetherPanel-1.1.0.jar`.
+GitHub Actions verifies the JAR structure and uploads `AetherPanel-1.1.1.jar`.
