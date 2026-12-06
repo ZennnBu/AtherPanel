@@ -30,6 +30,10 @@ import java.io.File;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -42,11 +46,16 @@ public final class AetherPanel extends JavaPlugin implements Listener {
     private boolean maintenance;
     private BukkitTask maintenanceTask;
 
-    private enum Menu { DASHBOARD, PLAYERS, PROFILE, MODERATION, SERVER, PERFORMANCE }
+    private enum Menu { DASHBOARD, PLAYERS, PROFILE, CONFIRM, MODERATION, SERVER, PERFORMANCE }
+
+    private final Set<UUID> vanishedPlayers = new HashSet<>();
+    private final Map<UUID, float[]> frozenSpeeds = new HashMap<>();
 
     private static final class PanelHolder implements InventoryHolder {
         private final Menu menu;
         private final UUID target;
+        private String action;
+        private int page;
         private Inventory inventory;
 
         private PanelHolder(Menu menu, UUID target) {
@@ -72,6 +81,11 @@ public final class AetherPanel extends JavaPlugin implements Listener {
     @Override
     public void onDisable() {
         if (maintenanceTask != null) maintenanceTask.cancel();
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            float[] old = frozenSpeeds.get(player.getUniqueId());
+            if (old != null) { player.setWalkSpeed(old[0]); player.setFlySpeed(old[1]); }
+            for (Player viewer : Bukkit.getOnlinePlayers()) if (!viewer.equals(player)) viewer.showPlayer(this, player);
+        }
         saveAudit();
     }
 
@@ -194,6 +208,8 @@ public final class AetherPanel extends JavaPlugin implements Listener {
     private void openPlayers(Player player, int page) {
         if (!isAuthorized(player)) return;
         Inventory inv = createMenu(player, Menu.PLAYERS, null, title("players-title", "&8AetherPanel &7» Players"));
+        PanelHolder holder = (PanelHolder) inv.getHolder();
+        holder.page = Math.max(0, page);
         List<Player> online = new ArrayList<>(Bukkit.getOnlinePlayers());
         online.sort((a, b) -> a.getName().compareToIgnoreCase(b.getName()));
         int pageSize = Math.max(1, Math.min(45, getConfig().getInt("settings.player-list-size", 45)));
@@ -212,9 +228,11 @@ public final class AetherPanel extends JavaPlugin implements Listener {
             }
             inv.setItem(i, head);
         }
-        put(inv, 45, Material.ARROW, "&ePrevious page");
-        put(inv, 49, Material.BARRIER, "&cDashboard");
-        put(inv, 53, Material.ARROW, "&eNext page");
+        int pages = Math.max(1, (int) Math.ceil(online.size() / (double) pageSize));
+        put(inv, 45, Material.ARROW, "&ePrevious page", page > 0 ? "&7Go to page " + page : "&8First page");
+        put(inv, 49, Material.BARRIER, "&cDashboard", "&7Return to main menu");
+        put(inv, 53, Material.ARROW, "&eNext page", page + 1 < pages ? "&7Go to page " + (page + 2) : "&8Last page");
+        put(inv, 47, Material.MAP, "&bPage " + (page + 1) + "/" + pages, "&7Online players: &f" + online.size());
         player.openInventory(inv);
     }
 
@@ -230,8 +248,8 @@ public final class AetherPanel extends JavaPlugin implements Listener {
         put(inv, 11, Material.ENDER_CHEST, "&dView Ender Chest", "&7Inspect the player's Ender Chest");
         put(inv, 12, Material.CLOCK, "&bCycle Gamemode", "&7Current: &f" + target.getGameMode());
         put(inv, 13, Material.FEATHER, target.getAllowFlight() ? "&cDisable Flight" : "&aEnable Flight");
-        put(inv, 14, Material.LIME_DYE, "&aToggle Vanish", "&7Toggle visibility for other players");
-        put(inv, 15, Material.PACKED_ICE, "&bToggle Freeze", "&7Current: " + (target.getWalkSpeed() == 0 ? "&cFrozen" : "&aNormal"));
+        put(inv, 14, Material.LIME_DYE, vanishedPlayers.contains(target.getUniqueId()) ? "&cDisable Vanish" : "&aEnable Vanish", "&7Toggle visibility for other players");
+        put(inv, 15, Material.PACKED_ICE, "&bToggle Freeze", "&7Current: " + (frozenSpeeds.containsKey(target.getUniqueId()) ? "&cFrozen" : "&aNormal"));
         put(inv, 16, Material.ENDER_PEARL, "&dTeleport To Player");
         put(inv, 19, Material.BARRIER, "&cKick Player", "&7Confirm in chat");
         put(inv, 20, Material.TNT, "&cTemporary Ban", "&7Uses configured duration");
@@ -297,8 +315,9 @@ public final class AetherPanel extends JavaPlugin implements Listener {
         int slot = event.getRawSlot();
         switch (holder.menu) {
             case DASHBOARD -> dashboardClick(player, slot);
-            case PLAYERS -> playersClick(player, slot);
+            case PLAYERS -> playersClick(player, holder.page, slot);
             case PROFILE -> profileClick(player, holder.target, slot);
+            case CONFIRM -> confirmClick(player, holder.target, holder.action, slot);
             case MODERATION -> { if (slot == 49) openDashboard(player); }
             case SERVER -> serverClick(player, slot);
             case PERFORMANCE -> { if (slot == 49) openDashboard(player); }
@@ -320,13 +339,17 @@ public final class AetherPanel extends JavaPlugin implements Listener {
         }
     }
 
-    private void playersClick(Player player, int slot) {
+    private void playersClick(Player player, int page, int slot) {
         if (slot == 49) { openDashboard(player); return; }
-        if (slot == 45 || slot == 53) return;
-        if (slot < 0 || slot >= 45) return;
         List<Player> online = new ArrayList<>(Bukkit.getOnlinePlayers());
         online.sort((a, b) -> a.getName().compareToIgnoreCase(b.getName()));
-        if (slot < online.size()) openProfile(player, online.get(slot));
+        int pageSize = Math.max(1, Math.min(45, getConfig().getInt("settings.player-list-size", 45)));
+        int pages = Math.max(1, (int) Math.ceil(online.size() / (double) pageSize));
+        if (slot == 45) { if (page > 0) openPlayers(player, page - 1); return; }
+        if (slot == 53) { if (page + 1 < pages) openPlayers(player, page + 1); return; }
+        if (slot < 0 || slot >= pageSize) return;
+        int index = page * pageSize + slot;
+        if (index < online.size()) openProfile(player, online.get(index));
     }
 
     private void profileClick(Player admin, UUID targetId, int slot) {
@@ -353,20 +376,35 @@ public final class AetherPanel extends JavaPlugin implements Listener {
                 openProfile(admin, target);
             }
             case 14 -> {
-                for (Player online : Bukkit.getOnlinePlayers()) {
-                    if (online.equals(target)) continue;
-                    if (target.isInvisible()) online.showPlayer(this, target);
-                    else online.hidePlayer(this, target);
+                UUID id = target.getUniqueId();
+                boolean nowVanished;
+                if (vanishedPlayers.remove(id)) {
+                    for (Player online : Bukkit.getOnlinePlayers()) if (!online.equals(target)) online.showPlayer(this, target);
+                    nowVanished = false;
+                } else {
+                    vanishedPlayers.add(id);
+                    for (Player online : Bukkit.getOnlinePlayers()) if (!online.equals(target)) online.hidePlayer(this, target);
+                    nowVanished = true;
                 }
-                target.sendMessage(color("&7Your visibility state was changed by staff."));
-                logAction(admin.getName(), "TOGGLE_VANISH", target.getName());
+                target.sendMessage(color(nowVanished ? "&7You are now hidden from other players." : "&7You are visible again."));
+                logAction(admin.getName(), "TOGGLE_VANISH", target.getName() + " -> " + nowVanished);
                 openProfile(admin, target);
             }
             case 15 -> {
-                boolean frozen = target.getWalkSpeed() == 0f;
-                target.setWalkSpeed(frozen ? 0.2f : 0f);
-                target.setFlySpeed(frozen ? 0.1f : 0f);
-                logAction(admin.getName(), frozen ? "UNFREEZE" : "FREEZE", target.getName());
+                UUID id = target.getUniqueId();
+                boolean nowFrozen;
+                if (frozenSpeeds.containsKey(id)) {
+                    float[] old = frozenSpeeds.remove(id);
+                    target.setWalkSpeed(old[0]);
+                    target.setFlySpeed(old[1]);
+                    nowFrozen = false;
+                } else {
+                    frozenSpeeds.put(id, new float[]{target.getWalkSpeed(), target.getFlySpeed()});
+                    target.setWalkSpeed(0f);
+                    target.setFlySpeed(0f);
+                    nowFrozen = true;
+                }
+                logAction(admin.getName(), nowFrozen ? "FREEZE" : "UNFREEZE", target.getName());
                 openProfile(admin, target);
             }
             case 16 -> {
@@ -374,14 +412,37 @@ public final class AetherPanel extends JavaPlugin implements Listener {
                 logAction(admin.getName(), "TELEPORT_TO", target.getName());
                 openProfile(admin, target);
             }
-            case 19 -> confirmPunishment(admin, target, "kick");
-            case 20 -> confirmPunishment(admin, target, "tempban");
-            case 21 -> confirmPunishment(admin, target, "ban");
+            case 19 -> openConfirmation(admin, target, "kick");
+            case 20 -> openConfirmation(admin, target, "tempban");
+            case 21 -> openConfirmation(admin, target, "ban");
             case 49 -> openPlayers(admin, 0);
         }
     }
 
-    private void confirmPunishment(Player admin, Player target, String type) {
+    private void openConfirmation(Player admin, Player target, String action) {
+        if (!isAuthorized(admin)) return;
+        Inventory inv = createMenu(admin, Menu.CONFIRM, target.getUniqueId(), "&8AetherPanel &7» Confirm Action");
+        ((PanelHolder) inv.getHolder()).action = action;
+        put(inv, 22, Material.PLAYER_HEAD, "&e" + target.getName(), "&7Requested action: &f" + action.toUpperCase(Locale.ROOT), "&cThis action cannot be undone from this menu.");
+        put(inv, 29, Material.RED_CONCRETE, "&c&lConfirm " + action.toUpperCase(Locale.ROOT), "&7Execute this action");
+        put(inv, 33, Material.LIME_CONCRETE, "&aCancel", "&7Return to player profile");
+        admin.openInventory(inv);
+    }
+
+    private void confirmClick(Player admin, UUID targetId, String action, int slot) {
+        if (slot == 33) {
+            Player target = targetId == null ? null : Bukkit.getPlayer(targetId);
+            if (target == null) openPlayers(admin, 0); else openProfile(admin, target);
+            return;
+        }
+        if (slot != 29 || action == null || targetId == null) return;
+        Player target = Bukkit.getPlayer(targetId);
+        if (target == null) { admin.sendMessage(color("&cThat player is no longer online.")); openPlayers(admin, 0); return; }
+        executePunishment(admin, target, action);
+    }
+
+    private void executePunishment(Player admin, Player target, String type) {
+        if (!isAuthorized(admin)) return;
         String action = type.equals("kick") ? "KICK" : type.equals("tempban") ? "TEMPBAN" : "PERMANENT_BAN";
         if (type.equals("kick")) {
             target.kickPlayer(color("&cKicked by staff."));
@@ -438,6 +499,10 @@ public final class AetherPanel extends JavaPlugin implements Listener {
 
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
+        for (UUID hiddenId : vanishedPlayers) {
+            Player hidden = Bukkit.getPlayer(hiddenId);
+            if (hidden != null && !hidden.equals(event.getPlayer())) event.getPlayer().hidePlayer(this, hidden);
+        }
         if (maintenance && !event.getPlayer().isOp()) {
             Bukkit.getScheduler().runTask(this, () -> event.getPlayer().kickPlayer(
                     color(getConfig().getString("maintenance.kick-message", "&cMaintenance."))));
