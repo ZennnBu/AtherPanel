@@ -1,35 +1,41 @@
 # AetherPanel
 
-AetherPanel is a premium, OP-only administration dashboard for Paper servers.
+Premium OP-only administration dashboard for Paper 1.21.11.
 
-## Target
-- Minecraft / Paper: 1.21.11
-- Java: 25
-- Build: Gradle
-- Artifact: `AetherPanel-1.0.0.jar`
+## Requirements
+- Paper 1.21.11
+- Java 25
+- No third-party plugin dependency
 
-## Features
-- OP-gated dashboard with a permission check on every protected menu interaction
-- Live overview: online players, uptime, TPS and memory
-- Online player browser with profile actions
-- Player inventory and Ender Chest viewers
-- Gamemode, flight, vanish, freeze/unfreeze and teleport controls
-- Kick and temporary/permanent ban controls
-- Server controls for weather, time, difficulty and maintenance mode
-- Performance view and persistent moderation audit log
-- Configurable messages, titles and limits
+## Admin access
+- `/aetherpanel` or `/apanel` opens the dashboard for OP players only.
+- `/aetherpanel find <name>` searches online players.
+- `/aetherpanel reload` reloads the configuration.
+- Every protected GUI click re-checks OP status.
+- `aetherpanel.admin` never bypasses the OP requirement.
 
-## Commands
-- `/aetherpanel` — open dashboard
-- `/apanel` — alias
+## Player report intake
+Any player may submit a report with:
+`/aetherpanel report <player> <reason>`
 
-The command and all GUI actions require the player to be OP. The `aetherpanel.admin`
-permission alone never grants access.
+Only OP players can view and resolve reports in the admin panel.
+
+## Included modules
+- Player browser, profile, inventory and Ender Chest inspection
+- Gamemode, flight, vanish, freeze and teleport controls
+- Confirmed kick, temporary ban and permanent ban
+- Active name-ban manager with unban action
+- Persistent player reports with resolve history
+- Loaded-world overview and per-world time, weather, difficulty and daylight-cycle controls
+- Read-only plugin status and version overview
+- Staff action analytics based on the persistent audit log
+- Panel settings, maintenance mode and audit retention limit
+- TPS, memory and entity/world snapshots
+- Persistent moderation audit log
+
+## Safety boundaries
+Plugin overview is intentionally read-only: unloading or hot-reloading arbitrary plugins can destabilize a live server. AetherPanel does not expose unsafe arbitrary plugin unload controls.
 
 ## Build
-Run `gradle clean test build` with JDK 25. GitHub Actions builds and uploads the
-plugin JAR automatically on push or manual workflow dispatch.
-
-## Install
-Place the generated JAR in the server's `plugins` directory and restart the server.
-Review `plugins/AetherPanel/config.yml` before enabling maintenance mode.
+Run `gradle --no-daemon clean test build` with JDK 25.
+GitHub Actions verifies the JAR structure and uploads `AetherPanel-1.1.0.jar`.
