@@ -24,13 +24,13 @@ Only OP players can view and resolve reports in the admin panel.
 - Player browser, profile, inventory and Ender Chest inspection
 - Gamemode, flight, vanish, freeze and teleport controls
 - Confirmed kick, temporary ban and permanent ban
-- Active name-ban manager with unban action
-- Persistent player reports with resolve history
+- Active name-ban manager with unban action and paginated ban history
+- Persistent player reports with open and resolved-history GUIs
 - Loaded-world overview and per-world time, weather, difficulty and daylight-cycle controls
 - Read-only plugin status and version overview
 - Staff action analytics based on the persistent audit log
 - Panel settings editor for maintenance, audit retention, temporary-ban duration and player page size
-- TPS, memory and entity/world snapshots
+- TPS, memory, loaded chunk, entity, heap and uptime snapshots
 - Persistent moderation audit log
 
 ## Safety boundaries
