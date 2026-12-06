@@ -610,6 +610,65 @@ public final class AetherPanel extends JavaPlugin implements Listener {
         openBans(player, page);
     }
 
+
+    private void openWorlds(Player player) {
+        if (!isAuthorized(player)) return;
+        Inventory inv = createMenu(player, Menu.WORLDS, null, "&8AetherPanel &7» World Manager");
+        List<World> worlds = Bukkit.getWorlds();
+        for (int i = 0; i < Math.min(45, worlds.size()); i++) {
+            World world = worlds.get(i);
+            put(inv, i, Material.GRASS_BLOCK, "&a" + world.getName(),
+                    "&7Players: &f" + world.getPlayers().size(),
+                    "&7Entities: &f" + world.getEntities().size(),
+                    "&7Difficulty: &f" + world.getDifficulty(), "&eClick to manage");
+        }
+        put(inv, 49, Material.ARROW, "&eBack to Dashboard");
+        player.openInventory(inv);
+    }
+
+    private void worldsClick(Player player, int slot) {
+        if (slot == 49) { openDashboard(player); return; }
+        List<World> worlds = Bukkit.getWorlds();
+        if (slot >= 0 && slot < worlds.size() && slot < 45) openWorldDetail(player, worlds.get(slot));
+    }
+
+    private void openWorldDetail(Player player, World world) {
+        if (!isAuthorized(player)) return;
+        Inventory inv = createMenu(player, Menu.WORLD_DETAIL, null, "&8World » " + world.getName());
+        ((PanelHolder) inv.getHolder()).data = world.getName();
+        put(inv, 10, Material.CLOCK, "&bSet Day", "&7Set time to morning");
+        put(inv, 11, Material.MOON_PHASE, "&dSet Night", "&7Set time to night");
+        put(inv, 12, Material.WATER_BUCKET, "&9Toggle Rain", "&7Current: " + world.hasStorm());
+        put(inv, 14, Material.DIAMOND_SWORD, "&cCycle Difficulty", "&7Current: " + world.getDifficulty());
+        put(inv, 16, Material.DAYLIGHT_DETECTOR, "&eDaylight Cycle", "&7Currently: " + world.getGameRuleValue(GameRule.DO_DAYLIGHT_CYCLE));
+        put(inv, 31, Material.BOOK, "&fWorld Snapshot", "&7Players: " + world.getPlayers().size(),
+                "&7Entities: " + world.getEntities().size(), "&7Time: " + world.getTime());
+        put(inv, 49, Material.ARROW, "&eBack to Worlds");
+        player.openInventory(inv);
+    }
+
+    private void worldDetailClick(Player player, String worldName, int slot) {
+        World world = worldName == null ? null : Bukkit.getWorld(worldName);
+        if (slot == 49) { openWorlds(player); return; }
+        if (world == null) { player.sendMessage(color("&cWorld is no longer loaded.")); openWorlds(player); return; }
+        switch (slot) {
+            case 10 -> { world.setTime(1000); logAction(player.getName(), "WORLD_SET_DAY", worldName); }
+            case 11 -> { world.setTime(13000); logAction(player.getName(), "WORLD_SET_NIGHT", worldName); }
+            case 12 -> { world.setStorm(!world.hasStorm()); logAction(player.getName(), "WORLD_WEATHER", worldName); }
+            case 14 -> {
+                Difficulty[] values = Difficulty.values();
+                world.setDifficulty(values[(world.getDifficulty().ordinal() + 1) % values.length]);
+                logAction(player.getName(), "WORLD_DIFFICULTY", worldName + " -> " + world.getDifficulty());
+            }
+            case 16 -> {
+                Boolean current = world.getGameRuleValue(GameRule.DO_DAYLIGHT_CYCLE);
+                world.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, !Boolean.TRUE.equals(current));
+                logAction(player.getName(), "WORLD_DAYLIGHT_CYCLE", worldName);
+            }
+        }
+        openWorldDetail(player, world);
+    }
+
     private void startMaintenanceGuard() {
         if (maintenanceTask != null) maintenanceTask.cancel();
         maintenanceTask = Bukkit.getScheduler().runTaskTimer(this, () -> {
