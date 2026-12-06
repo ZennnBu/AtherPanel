@@ -782,6 +782,7 @@ public final class AetherPanel extends JavaPlugin implements Listener {
     private void searchClick(Player player, String query, int slot) {
         if (query == null || slot < 0 || slot >= 45) return;
         List<Player> matches = Bukkit.getOnlinePlayers().stream()
+                .map(Player.class::cast)
                 .filter(target -> target.getName().toLowerCase(Locale.ROOT).contains(query))
                 .sorted((a, b) -> a.getName().compareToIgnoreCase(b.getName())).toList();
         if (slot < matches.size()) openProfile(player, matches.get(slot));
