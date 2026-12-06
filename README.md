@@ -15,7 +15,7 @@ Premium OP-only administration dashboard for Paper 1.21.11.
 - `aetherpanel.admin` never bypasses the OP requirement.
 
 ## Player report intake
-Any player may submit a report with:
+Player report submissions have a 30-second cooldown and the queue is capped at 200 open reports. Any player may submit a report with:
 `/aetherpanel report <player> <reason>`
 
 Only OP players can view and resolve reports in the admin panel.
@@ -38,4 +38,4 @@ Plugin overview is intentionally read-only: unloading or hot-reloading arbitrary
 
 ## Build
 Run `gradle --no-daemon clean test build` with JDK 25.
-GitHub Actions verifies the JAR structure and uploads `AetherPanel-1.1.1.jar`.
+GitHub Actions verifies the JAR structure and uploads `AetherPanel-1.1.2.jar`.
