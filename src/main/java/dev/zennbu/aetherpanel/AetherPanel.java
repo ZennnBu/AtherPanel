@@ -81,6 +81,16 @@ public final class AetherPanel extends JavaPlugin implements Listener {
         loadReports();
         maintenance = getConfig().getBoolean("maintenance.enabled", false);
         Bukkit.getPluginManager().registerEvents(this, this);
+        Bukkit.getScheduler().runTaskTimer(this, () -> {
+            for (Player online : Bukkit.getOnlinePlayers()) {
+                if (online.getOpenInventory().getTopInventory().getHolder() instanceof PanelHolder
+                        && !isAuthorized(online)
+                        && getConfig().getBoolean("settings.close-menu-if-not-op", true)) {
+                    online.closeInventory();
+                    message(online, "no-permission");
+                }
+            }
+        }, 10L, 10L);
         getLogger().info("AetherPanel enabled. OP-only administration is active.");
         if (maintenance) startMaintenanceGuard();
     }
@@ -637,7 +647,7 @@ public final class AetherPanel extends JavaPlugin implements Listener {
         Inventory inv = createMenu(player, Menu.WORLD_DETAIL, null, "&8World » " + world.getName());
         ((PanelHolder) inv.getHolder()).data = world.getName();
         put(inv, 10, Material.CLOCK, "&bSet Day", "&7Set time to morning");
-        put(inv, 11, Material.MOON_PHASE, "&dSet Night", "&7Set time to night");
+        put(inv, 11, Material.ENDER_EYE, "&dSet Night", "&7Set time to night");
         put(inv, 12, Material.WATER_BUCKET, "&9Toggle Rain", "&7Current: " + world.hasStorm());
         put(inv, 14, Material.DIAMOND_SWORD, "&cCycle Difficulty", "&7Current: " + world.getDifficulty());
         put(inv, 16, Material.DAYLIGHT_DETECTOR, "&eDaylight Cycle", "&7Currently: " + world.getGameRuleValue(GameRule.DO_DAYLIGHT_CYCLE));
@@ -789,11 +799,17 @@ public final class AetherPanel extends JavaPlugin implements Listener {
 
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
+        Player joining = event.getPlayer();
+        if (vanishedPlayers.contains(joining.getUniqueId())) {
+            for (Player viewer : Bukkit.getOnlinePlayers()) {
+                if (!viewer.equals(joining)) viewer.hidePlayer(this, joining);
+            }
+        }
         for (UUID hiddenId : vanishedPlayers) {
             Player hidden = Bukkit.getPlayer(hiddenId);
-            if (hidden != null && !hidden.equals(event.getPlayer())) event.getPlayer().hidePlayer(this, hidden);
+            if (hidden != null && !hidden.equals(joining)) joining.hidePlayer(this, hidden);
         }
-        if (maintenance && !event.getPlayer().isOp()) {
+        if (maintenance && !joining.isOp()) {
             Bukkit.getScheduler().runTask(this, () -> event.getPlayer().kickPlayer(
                     color(getConfig().getString("maintenance.kick-message", "&cMaintenance."))));
         }
