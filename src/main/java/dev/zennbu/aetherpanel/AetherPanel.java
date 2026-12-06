@@ -783,6 +783,10 @@ public final class AetherPanel extends JavaPlugin implements Listener {
         put(inv, 15, Material.IRON_DOOR, getConfig().getBoolean("settings.close-menu-if-not-op", true)
                 ? "&aClose GUI on OP loss: ON" : "&cClose GUI on OP loss: OFF",
                 "&7Security response if OP is removed");
+        put(inv, 17, Material.CLOCK, "&bDefault Tempban Duration", "&7Current: " + getConfig().getInt("settings.default-tempban-minutes", 60) + " minutes",
+                "&7Click to cycle 30 / 60 / 180 / 1440");
+        put(inv, 22, Material.CHEST, "&dPlayer List Page Size", "&7Current: " + getConfig().getInt("settings.player-list-size", 45),
+                "&7Click to cycle 27 / 36 / 45");
         put(inv, 49, Material.ARROW, "&eBack to Dashboard");
         player.openInventory(inv);
     }
@@ -811,6 +815,22 @@ public final class AetherPanel extends JavaPlugin implements Listener {
                 getConfig().set("settings.close-menu-if-not-op", next);
                 saveConfig();
                 logAction(player.getName(), "CHANGE_OP_LOSS_GUI_POLICY", String.valueOf(next));
+                openSettings(player);
+            }
+            case 17 -> {
+                int current = getConfig().getInt("settings.default-tempban-minutes", 60);
+                int next = current < 60 ? 60 : current < 180 ? 180 : current < 1440 ? 1440 : 30;
+                getConfig().set("settings.default-tempban-minutes", next);
+                saveConfig();
+                logAction(player.getName(), "CHANGE_TEMPBAN_DURATION", String.valueOf(next));
+                openSettings(player);
+            }
+            case 22 -> {
+                int current = getConfig().getInt("settings.player-list-size", 45);
+                int next = current < 36 ? 36 : current < 45 ? 45 : 27;
+                getConfig().set("settings.player-list-size", next);
+                saveConfig();
+                logAction(player.getName(), "CHANGE_PLAYER_PAGE_SIZE", String.valueOf(next));
                 openSettings(player);
             }
             case 49 -> openDashboard(player);
