@@ -51,7 +51,7 @@ public final class AetherPanel extends JavaPlugin implements Listener {
     private boolean maintenance;
     private BukkitTask maintenanceTask;
 
-    private enum Menu { DASHBOARD, PLAYERS, PROFILE, CONFIRM, MODERATION, SERVER, PERFORMANCE, REPORTS, BANS, WORLDS, WORLD_DETAIL, PLUGINS, ANALYTICS, SETTINGS, SEARCH }
+    private enum Menu { DASHBOARD, PLAYERS, PROFILE, CONFIRM, MODERATION, SERVER, PERFORMANCE, REPORTS, BANS, WORLDS, WORLD_DETAIL, PLUGINS, ANALYTICS, SETTINGS, SEARCH, BAN_HISTORY, REPORT_HISTORY }
 
     private final Set<UUID> vanishedPlayers = new HashSet<>();
     private final Map<UUID, float[]> frozenSpeeds = new HashMap<>();
@@ -321,6 +321,7 @@ public final class AetherPanel extends JavaPlugin implements Listener {
         for (int i = 0; i < Math.min(28, entries.size()); i++) {
             put(inv, i, Material.PAPER, "&fAction #" + (i + 1), "&7" + entries.get(i));
         }
+        put(inv, 45, Material.CLOCK, "&eBan History", "&7Review past ban and unban actions");
         put(inv, 49, Material.ARROW, "&eBack to Dashboard");
         player.openInventory(inv);
     }
@@ -385,6 +386,8 @@ public final class AetherPanel extends JavaPlugin implements Listener {
             case ANALYTICS -> { if (slot == 49) openDashboard(player); }
             case SETTINGS -> settingsClick(player, slot);
             case SEARCH -> { if (slot == 49) openDashboard(player); else searchClick(player, holder.data, slot); }
+            case BAN_HISTORY -> banHistoryClick(player, holder.page, slot);
+            case REPORT_HISTORY -> reportHistoryClick(player, holder.page, slot);
         }
     }
 
@@ -564,12 +567,14 @@ public final class AetherPanel extends JavaPlugin implements Listener {
         for (int i = 0; i < Math.min(45, open.size()); i++)
             put(inv, i, Material.PAPER, "&eReport #" + (i + 1), "&7" + open.get(i), "&aClick to mark resolved");
         put(inv, 47, Material.MAP, "&bOpen: " + open.size());
+        put(inv, 47, Material.BOOK, "&eResolved Report History", "&7View previously resolved reports");
         put(inv, 49, Material.ARROW, "&eBack to Dashboard");
         player.openInventory(inv);
     }
 
     private void reportsClick(Player player, int slot) {
         if (slot == 49) { openDashboard(player); return; }
+        if (slot == 47) { openReportHistory(player, 0); return; }
         List<String> open = reports.getStringList("open");
         if (slot < 0 || slot >= open.size() || slot >= 45) return;
         String resolved = open.remove(slot);
@@ -580,6 +585,58 @@ public final class AetherPanel extends JavaPlugin implements Listener {
         saveReports();
         logAction(player.getName(), "RESOLVE_REPORT", resolved);
         openReports(player);
+    }
+
+
+    private void openBanHistory(Player player, int page) {
+        if (!isAuthorized(player)) return;
+        Inventory inv = createMenu(player, Menu.BAN_HISTORY, null, "&8AetherPanel &7» Ban History");
+        PanelHolder holder = (PanelHolder) inv.getHolder();
+        holder.page = page;
+        List<String> history = audit.getStringList("entries").stream()
+                .filter(line -> line.toUpperCase(Locale.ROOT).contains("BAN") || line.toUpperCase(Locale.ROOT).contains("UNBAN"))
+                .toList();
+        for (int i = 0; i < 45 && page * 45 + i < history.size(); i++)
+            put(inv, i, Material.PAPER, "&cRecord #" + (page * 45 + i + 1), "&7" + history.get(page * 45 + i));
+        int pages = Math.max(1, (int) Math.ceil(history.size() / 45.0));
+        put(inv, 45, Material.ARROW, "&ePrevious");
+        put(inv, 47, Material.MAP, "&bPage " + (page + 1) + "/" + pages, "&7Records: " + history.size());
+        put(inv, 49, Material.ARROW, "&eBack to Moderation");
+        put(inv, 53, Material.ARROW, "&eNext");
+        player.openInventory(inv);
+    }
+
+    private void banHistoryClick(Player player, int page, int slot) {
+        if (slot == 49) { openModeration(player); return; }
+        List<String> history = audit.getStringList("entries").stream()
+                .filter(line -> line.toUpperCase(Locale.ROOT).contains("BAN") || line.toUpperCase(Locale.ROOT).contains("UNBAN"))
+                .toList();
+        int pages = Math.max(1, (int) Math.ceil(history.size() / 45.0));
+        if (slot == 45) { if (page > 0) openBanHistory(player, page - 1); return; }
+        if (slot == 53) { if (page + 1 < pages) openBanHistory(player, page + 1); }
+    }
+
+    private void openReportHistory(Player player, int page) {
+        if (!isAuthorized(player)) return;
+        Inventory inv = createMenu(player, Menu.REPORT_HISTORY, null, "&8AetherPanel &7» Resolved Reports");
+        PanelHolder holder = (PanelHolder) inv.getHolder();
+        holder.page = page;
+        List<String> done = reports.getStringList("resolved");
+        for (int i = 0; i < 45 && page * 45 + i < done.size(); i++)
+            put(inv, i, Material.WRITABLE_BOOK, "&aResolved #" + (page * 45 + i + 1), "&7" + done.get(page * 45 + i));
+        int pages = Math.max(1, (int) Math.ceil(done.size() / 45.0));
+        put(inv, 45, Material.ARROW, "&ePrevious");
+        put(inv, 47, Material.MAP, "&bPage " + (page + 1) + "/" + pages, "&7Resolved: " + done.size());
+        put(inv, 49, Material.ARROW, "&eBack to Reports");
+        put(inv, 53, Material.ARROW, "&eNext");
+        player.openInventory(inv);
+    }
+
+    private void reportHistoryClick(Player player, int page, int slot) {
+        if (slot == 49) { openReports(player); return; }
+        int pages = Math.max(1, (int) Math.ceil(reports.getStringList("resolved").size() / 45.0));
+        if (slot == 45) { if (page > 0) openReportHistory(player, page - 1); return; }
+        if (slot == 53 && page + 1 < pages) openReportHistory(player, page + 1);
     }
 
     private void openBans(Player player, int page) {
