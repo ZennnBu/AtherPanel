@@ -669,6 +669,113 @@ public final class AetherPanel extends JavaPlugin implements Listener {
         openWorldDetail(player, world);
     }
 
+
+    private void openPlugins(Player player) {
+        if (!isAuthorized(player)) return;
+        Inventory inv = createMenu(player, Menu.PLUGINS, null, "&8AetherPanel &7» Plugin Overview");
+        Plugin[] plugins = Bukkit.getPluginManager().getPlugins();
+        java.util.Arrays.sort(plugins, (a, b) -> a.getName().compareToIgnoreCase(b.getName()));
+        for (int i = 0; i < Math.min(45, plugins.length); i++) {
+            Plugin plugin = plugins[i];
+            put(inv, i, plugin.isEnabled() ? Material.LIME_DYE : Material.GRAY_DYE,
+                    (plugin.isEnabled() ? "&a" : "&c") + plugin.getName(),
+                    "&7Version: &f" + plugin.getDescription().getVersion(),
+                    "&7Status: " + (plugin.isEnabled() ? "&aEnabled" : "&cDisabled"),
+                    "&8Read-only safety view");
+        }
+        put(inv, 47, Material.MAP, "&bPlugins: " + plugins.length, "&7This view does not unload plugins.");
+        put(inv, 49, Material.ARROW, "&eBack to Dashboard");
+        player.openInventory(inv);
+    }
+
+    private void openAnalytics(Player player) {
+        if (!isAuthorized(player)) return;
+        Inventory inv = createMenu(player, Menu.ANALYTICS, null, "&8AetherPanel &7» Staff Analytics");
+        Map<String, Integer> counts = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        for (String line : audit.getStringList("entries")) {
+            String[] parts = line.split(" \\| ", 4);
+            if (parts.length >= 3) counts.merge(parts[1], 1, Integer::sum);
+        }
+        int slot = 10;
+        for (Map.Entry<String, Integer> entry : counts.entrySet()) {
+            if (slot >= 45) break;
+            put(inv, slot++, Material.PLAYER_HEAD, "&b" + entry.getKey(), "&7Recorded actions: &f" + entry.getValue());
+        }
+        put(inv, 47, Material.PAPER, "&eTotal logged actions: " + audit.getStringList("entries").size());
+        put(inv, 49, Material.ARROW, "&eBack to Dashboard");
+        player.openInventory(inv);
+    }
+
+    private void openSettings(Player player) {
+        if (!isAuthorized(player)) return;
+        Inventory inv = createMenu(player, Menu.SETTINGS, null, "&8AetherPanel &7» Settings");
+        put(inv, 11, Material.REDSTONE_BLOCK, maintenance ? "&cMaintenance: ON" : "&aMaintenance: OFF",
+                "&7Toggle maintenance mode");
+        put(inv, 13, Material.BOOK, "&bAudit Log Limit", "&7Current: " + getConfig().getInt("settings.audit-log-limit", 250),
+                "&7Click to cycle 250 / 500 / 1000");
+        put(inv, 15, Material.IRON_DOOR, getConfig().getBoolean("settings.close-menu-if-not-op", true)
+                ? "&aClose GUI on OP loss: ON" : "&cClose GUI on OP loss: OFF",
+                "&7Security response if OP is removed");
+        put(inv, 49, Material.ARROW, "&eBack to Dashboard");
+        player.openInventory(inv);
+    }
+
+    private void settingsClick(Player player, int slot) {
+        switch (slot) {
+            case 11 -> {
+                maintenance = !maintenance;
+                getConfig().set("maintenance.enabled", maintenance);
+                saveConfig();
+                if (maintenance) startMaintenanceGuard();
+                else if (maintenanceTask != null) maintenanceTask.cancel();
+                logAction(player.getName(), maintenance ? "ENABLE_MAINTENANCE" : "DISABLE_MAINTENANCE", null);
+                openSettings(player);
+            }
+            case 13 -> {
+                int current = getConfig().getInt("settings.audit-log-limit", 250);
+                int next = current < 500 ? 500 : current < 1000 ? 1000 : 250;
+                getConfig().set("settings.audit-log-limit", next);
+                saveConfig();
+                logAction(player.getName(), "CHANGE_AUDIT_LIMIT", String.valueOf(next));
+                openSettings(player);
+            }
+            case 15 -> {
+                boolean next = !getConfig().getBoolean("settings.close-menu-if-not-op", true);
+                getConfig().set("settings.close-menu-if-not-op", next);
+                saveConfig();
+                logAction(player.getName(), "CHANGE_OP_LOSS_GUI_POLICY", String.valueOf(next));
+                openSettings(player);
+            }
+            case 49 -> openDashboard(player);
+        }
+    }
+
+    private void openSearch(Player player, String query) {
+        if (!isAuthorized(player)) return;
+        Inventory inv = createMenu(player, Menu.SEARCH, null, "&8AetherPanel &7» Search");
+        PanelHolder holder = (PanelHolder) inv.getHolder();
+        holder.data = query.toLowerCase(Locale.ROOT);
+        List<Player> matches = Bukkit.getOnlinePlayers().stream()
+                .filter(target -> target.getName().toLowerCase(Locale.ROOT).contains(holder.data))
+                .sorted((a, b) -> a.getName().compareToIgnoreCase(b.getName())).toList();
+        for (int i = 0; i < Math.min(45, matches.size()); i++) {
+            Player target = matches.get(i);
+            put(inv, i, Material.PLAYER_HEAD, "&b" + target.getName(),
+                    "&7Ping: " + target.getPing() + "ms", "&eClick to open profile");
+        }
+        put(inv, 47, Material.MAP, "&bMatches: " + matches.size(), "&7Query: " + query);
+        put(inv, 49, Material.ARROW, "&eBack to Dashboard");
+        player.openInventory(inv);
+    }
+
+    private void searchClick(Player player, String query, int slot) {
+        if (query == null || slot < 0 || slot >= 45) return;
+        List<Player> matches = Bukkit.getOnlinePlayers().stream()
+                .filter(target -> target.getName().toLowerCase(Locale.ROOT).contains(query))
+                .sorted((a, b) -> a.getName().compareToIgnoreCase(b.getName())).toList();
+        if (slot < matches.size()) openProfile(player, matches.get(slot));
+    }
+
     private void startMaintenanceGuard() {
         if (maintenanceTask != null) maintenanceTask.cancel();
         maintenanceTask = Bukkit.getScheduler().runTaskTimer(this, () -> {
