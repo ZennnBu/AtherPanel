@@ -351,9 +351,20 @@ public final class AetherPanel extends JavaPlugin implements Listener {
         put(inv, 12, Material.REPEATER, "&dTPS (5m)", "&f" + formatTps(tps[1]));
         put(inv, 14, Material.COMPARATOR, "&dTPS (15m)", "&f" + formatTps(tps[2]));
         put(inv, 16, Material.LAPIS_BLOCK, "&aMemory", "&f" + used + " / " + max + " MB");
-        put(inv, 31, Material.ARMOR_STAND, "&eEntity Snapshot",
+        int chunks = 0;
+        int entities = 0;
+        for (World world : Bukkit.getWorlds()) {
+            chunks += world.getLoadedChunks().length;
+            entities += world.getEntities().size();
+        }
+        double heapPercent = max <= 0 ? 0.0 : (used * 100.0 / max);
+        put(inv, 20, Material.MAP, "&bLoaded Chunks", "&f" + chunks);
+        put(inv, 22, Material.IRON_GOLEM_SPAWN_EGG, "&dLoaded Entities", "&f" + entities);
+        put(inv, 31, Material.ARMOR_STAND, "&eServer Snapshot",
                 "&7Loaded worlds: &f" + Bukkit.getWorlds().size(),
-                "&7Online players: &f" + Bukkit.getOnlinePlayers().size());
+                "&7Online players: &f" + Bukkit.getOnlinePlayers().size(),
+                "&7Heap usage: &f" + String.format(Locale.US, "%.1f%%", heapPercent),
+                "&7Uptime: &f" + formatDuration(Math.max(0, (System.currentTimeMillis() - startedAt) / 1000)));
         put(inv, 49, Material.ARROW, "&eBack to Dashboard");
         player.openInventory(inv);
     }
