@@ -6,8 +6,8 @@ author: Zennbu
 description: Premium OP-only server administration suite.
 commands:
   aetherpanel:
-    description: Opens the AetherPanel administration dashboard.
-    usage: /aetherpanel
+    description: Opens the OP-only AetherPanel dashboard; players may also submit reports.
+    usage: /aetherpanel [reload|find <name>|report <player> <reason>]
     aliases: [apanel]
 permissions:
   aetherpanel.admin:
