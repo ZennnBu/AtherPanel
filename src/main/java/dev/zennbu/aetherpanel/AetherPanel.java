@@ -367,6 +367,14 @@ public final class AetherPanel extends JavaPlugin implements Listener {
             case MODERATION -> { if (slot == 49) openDashboard(player); }
             case SERVER -> serverClick(player, slot);
             case PERFORMANCE -> { if (slot == 49) openDashboard(player); }
+            case REPORTS -> reportsClick(player, slot);
+            case BANS -> bansClick(player, holder.page, slot);
+            case WORLDS -> worldsClick(player, slot);
+            case WORLD_DETAIL -> worldDetailClick(player, holder.data, slot);
+            case PLUGINS -> { if (slot == 49) openDashboard(player); }
+            case ANALYTICS -> { if (slot == 49) openDashboard(player); }
+            case SETTINGS -> settingsClick(player, slot);
+            case SEARCH -> { if (slot == 49) openDashboard(player); else searchClick(player, holder.data, slot); }
         }
     }
 
@@ -381,6 +389,12 @@ public final class AetherPanel extends JavaPlugin implements Listener {
             case 12 -> openServer(player);
             case 14 -> openModeration(player);
             case 16 -> openPerformance(player);
+            case 28 -> openReports(player);
+            case 30 -> openBans(player, 0);
+            case 32 -> openWorlds(player);
+            case 34 -> openPlugins(player);
+            case 38 -> openAnalytics(player);
+            case 40 -> openSettings(player);
             case 49 -> player.closeInventory();
         }
     }
