@@ -83,6 +83,7 @@ public final class AetherPanel extends JavaPlugin implements Listener {
         loadReports();
         maintenance = getConfig().getBoolean("maintenance.enabled", false);
         Bukkit.getPluginManager().registerEvents(this, this);
+        Bukkit.getPluginManager().registerEvents(new AetherTools(this), this);
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             for (Player online : Bukkit.getOnlinePlayers()) {
                 if ((online.getOpenInventory().getTopInventory().getHolder() instanceof PanelHolder
@@ -263,6 +264,8 @@ public final class AetherPanel extends JavaPlugin implements Listener {
         put(inv, 34, Material.COMMAND_BLOCK, "&d&lPlugin Overview", "&7Installed plugin status");
         put(inv, 38, Material.GOLD_INGOT, "&6&lStaff Analytics", "&7Staff action overview");
         put(inv, 40, Material.REPEATER, "&b&lPanel Settings", "&7Maintenance and panel options");
+        put(inv, 42, Material.COMPARATOR, "&d&lPlugin Diagnostics", "&7Dependencies and metadata");
+        put(inv, 44, Material.WRITABLE_BOOK, "&e&lConfig Studio", "&7Edit plugin YAML settings");
         put(inv, 31, Material.NETHER_STAR, "&b&lAETHERPANEL", "&7Premium server administration", "&7Uptime: &f" + formatDuration(uptime), "&7Online: &f" + Bukkit.getOnlinePlayers().size());
         put(inv, 49, Material.BARRIER, "&cClose", "&7Close this panel");
         player.openInventory(inv);
@@ -443,6 +446,8 @@ public final class AetherPanel extends JavaPlugin implements Listener {
             case 34 -> openPlugins(player);
             case 38 -> openAnalytics(player);
             case 40 -> openSettings(player);
+            case 42 -> AetherTools.openDiagnostics(player);
+            case 44 -> AetherTools.openConfigStudio(player);
             case 49 -> player.closeInventory();
         }
     }
