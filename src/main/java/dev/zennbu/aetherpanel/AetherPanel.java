@@ -55,6 +55,8 @@ public final class AetherPanel extends JavaPlugin implements Listener {
 
     private final Set<UUID> vanishedPlayers = new HashSet<>();
     private final Map<UUID, float[]> frozenSpeeds = new HashMap<>();
+    private final Set<UUID> inventoryInspectors = new HashSet<>();
+    private final Map<UUID, Long> reportCooldowns = new HashMap<>();
 
     private static final class PanelHolder implements InventoryHolder {
         private final Menu menu;
@@ -83,10 +85,12 @@ public final class AetherPanel extends JavaPlugin implements Listener {
         Bukkit.getPluginManager().registerEvents(this, this);
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             for (Player online : Bukkit.getOnlinePlayers()) {
-                if (online.getOpenInventory().getTopInventory().getHolder() instanceof PanelHolder
+                if ((online.getOpenInventory().getTopInventory().getHolder() instanceof PanelHolder
+                        || inventoryInspectors.contains(online.getUniqueId()))
                         && !isAuthorized(online)
                         && getConfig().getBoolean("settings.close-menu-if-not-op", true)) {
                     online.closeInventory();
+                    inventoryInspectors.remove(online.getUniqueId());
                     message(online, "no-permission");
                 }
             }
@@ -165,11 +169,22 @@ public final class AetherPanel extends JavaPlugin implements Listener {
                 player.sendMessage(color("&cUsage: /aetherpanel report <player> <reason>"));
                 return true;
             }
+            long now = System.currentTimeMillis();
+            long last = reportCooldowns.getOrDefault(player.getUniqueId(), 0L);
+            if (now - last < 30_000L) {
+                player.sendMessage(color("&cPlease wait before submitting another report."));
+                return true;
+            }
             String target = args[1];
             String reason = String.join(" ", java.util.Arrays.copyOfRange(args, 2, args.length));
             if (reason.length() > 180) reason = reason.substring(0, 180);
             List<String> open = reports.getStringList("open");
+            if (open.size() >= 200) {
+                player.sendMessage(color("&cThe report queue is full. Please contact staff directly."));
+                return true;
+            }
             open.add(0, Instant.now() + " | " + player.getName() + " -> " + target + " | " + reason);
+            reportCooldowns.put(player.getUniqueId(), now);
             reports.set("open", open);
             saveReports();
             player.sendMessage(color("&aYour report has been sent to the staff team."));
@@ -199,6 +214,7 @@ public final class AetherPanel extends JavaPlugin implements Listener {
     }
 
     private Inventory createMenu(Player player, Menu menu, UUID target, String title) {
+        inventoryInspectors.remove(player.getUniqueId());
         PanelHolder holder = new PanelHolder(menu, target);
         Inventory inventory = Bukkit.createInventory(holder, 54, color(title));
         holder.bind(inventory);
@@ -372,7 +388,15 @@ public final class AetherPanel extends JavaPlugin implements Listener {
     @EventHandler
     public void onInventoryClick(InventoryClickEvent event) {
         if (!(event.getWhoClicked() instanceof Player player)) return;
-        if (!(event.getView().getTopInventory().getHolder() instanceof PanelHolder holder)) return;
+        if (!(event.getView().getTopInventory().getHolder() instanceof PanelHolder holder)) {
+            if (inventoryInspectors.contains(player.getUniqueId()) && !isAuthorized(player)) {
+                event.setCancelled(true);
+                player.closeInventory();
+                inventoryInspectors.remove(player.getUniqueId());
+                message(player, "no-permission");
+            }
+            return;
+        }
         event.setCancelled(true);
         if (!isAuthorized(player)) {
             if (getConfig().getBoolean("settings.close-menu-if-not-op", true)) player.closeInventory();
@@ -445,8 +469,8 @@ public final class AetherPanel extends JavaPlugin implements Listener {
             return;
         }
         switch (slot) {
-            case 10 -> { admin.openInventory(target.getInventory()); logAction(admin.getName(), "VIEW_INVENTORY", target.getName()); }
-            case 11 -> { admin.openInventory(target.getEnderChest()); logAction(admin.getName(), "VIEW_ENDER_CHEST", target.getName()); }
+            case 10 -> { inventoryInspectors.add(admin.getUniqueId()); admin.openInventory(target.getInventory()); logAction(admin.getName(), "VIEW_INVENTORY", target.getName()); }
+            case 11 -> { inventoryInspectors.add(admin.getUniqueId()); admin.openInventory(target.getEnderChest()); logAction(admin.getName(), "VIEW_ENDER_CHEST", target.getName()); }
             case 12 -> {
                 GameMode[] modes = GameMode.values();
                 target.setGameMode(modes[(target.getGameMode().ordinal() + 1) % modes.length]);
