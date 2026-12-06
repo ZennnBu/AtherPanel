@@ -1,0 +1,48 @@
+name: AetherPanel Build
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Compile and package plugin
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Validate project
+        run: gradle --no-daemon clean test
+
+      - name: Build plugin JAR
+        run: gradle --no-daemon build
+
+      - name: Verify JAR
+        run: |
+          test -s build/libs/AetherPanel-1.0.0.jar
+          jar tf build/libs/AetherPanel-1.0.0.jar | grep -q 'plugin.yml'
+          jar tf build/libs/AetherPanel-1.0.0.jar | grep -q 'dev/zennbu/aetherpanel/AetherPanel.class'
+
+      - name: Upload plugin artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AetherPanel-Paper-1.21.11
+          path: build/libs/AetherPanel-1.0.0.jar
+          if-no-files-found: error
+          retention-days: 14
