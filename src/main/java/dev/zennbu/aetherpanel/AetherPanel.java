@@ -546,6 +546,70 @@ public final class AetherPanel extends JavaPlugin implements Listener {
         }
     }
 
+
+    private void openReports(Player player) {
+        if (!isAuthorized(player)) return;
+        Inventory inv = createMenu(player, Menu.REPORTS, null, "&8AetherPanel &7» Reports");
+        List<String> open = reports.getStringList("open");
+        for (int i = 0; i < Math.min(45, open.size()); i++)
+            put(inv, i, Material.PAPER, "&eReport #" + (i + 1), "&7" + open.get(i), "&aClick to mark resolved");
+        put(inv, 47, Material.MAP, "&bOpen: " + open.size());
+        put(inv, 49, Material.ARROW, "&eBack to Dashboard");
+        player.openInventory(inv);
+    }
+
+    private void reportsClick(Player player, int slot) {
+        if (slot == 49) { openDashboard(player); return; }
+        List<String> open = reports.getStringList("open");
+        if (slot < 0 || slot >= open.size() || slot >= 45) return;
+        String resolved = open.remove(slot);
+        List<String> done = reports.getStringList("resolved");
+        done.add(0, Instant.now() + " | RESOLVED BY " + player.getName() + " | " + resolved);
+        reports.set("open", open);
+        reports.set("resolved", done);
+        saveReports();
+        logAction(player.getName(), "RESOLVE_REPORT", resolved);
+        openReports(player);
+    }
+
+    private void openBans(Player player, int page) {
+        if (!isAuthorized(player)) return;
+        Inventory inv = createMenu(player, Menu.BANS, null, "&8AetherPanel &7» Ban Manager");
+        PanelHolder holder = (PanelHolder) inv.getHolder();
+        holder.page = Math.max(0, page);
+        List<BanEntry> entries = new ArrayList<>(Bukkit.getBanList(BanList.Type.NAME).getBanEntries());
+        entries.sort((a, b) -> String.valueOf(a.getTarget()).compareToIgnoreCase(String.valueOf(b.getTarget())));
+        for (int i = 0; i < 45 && page * 45 + i < entries.size(); i++) {
+            BanEntry entry = entries.get(page * 45 + i);
+            put(inv, i, Material.RED_DYE, "&c" + entry.getTarget(),
+                    "&7Reason: &f" + (entry.getReason() == null ? "Not specified" : entry.getReason()),
+                    "&7Expires: &f" + (entry.getExpiration() == null ? "Never" : entry.getExpiration()),
+                    "&eClick to unban");
+        }
+        int pages = Math.max(1, (int) Math.ceil(entries.size() / 45.0));
+        put(inv, 45, Material.ARROW, "&ePrevious");
+        put(inv, 47, Material.MAP, "&bPage " + (page + 1) + "/" + pages, "&7Active bans: " + entries.size());
+        put(inv, 49, Material.BARRIER, "&cDashboard");
+        put(inv, 53, Material.ARROW, "&eNext");
+        player.openInventory(inv);
+    }
+
+    private void bansClick(Player player, int page, int slot) {
+        if (slot == 49) { openDashboard(player); return; }
+        List<BanEntry> entries = new ArrayList<>(Bukkit.getBanList(BanList.Type.NAME).getBanEntries());
+        entries.sort((a, b) -> String.valueOf(a.getTarget()).compareToIgnoreCase(String.valueOf(b.getTarget())));
+        int pages = Math.max(1, (int) Math.ceil(entries.size() / 45.0));
+        if (slot == 45) { if (page > 0) openBans(player, page - 1); return; }
+        if (slot == 53) { if (page + 1 < pages) openBans(player, page + 1); return; }
+        int index = page * 45 + slot;
+        if (slot < 0 || slot >= 45 || index >= entries.size()) return;
+        String name = String.valueOf(entries.get(index).getTarget());
+        Bukkit.getBanList(BanList.Type.NAME).pardon(name);
+        logAction(player.getName(), "UNBAN", name);
+        player.sendMessage(color("&aUnbanned &f" + name));
+        openBans(player, page);
+    }
+
     private void startMaintenanceGuard() {
         if (maintenanceTask != null) maintenanceTask.cancel();
         maintenanceTask = Bukkit.getScheduler().runTaskTimer(this, () -> {
