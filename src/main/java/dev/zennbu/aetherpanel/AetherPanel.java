@@ -5,6 +5,9 @@ import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Difficulty;
 import org.bukkit.GameMode;
+import org.bukkit.GameRule;
+import org.bukkit.BanEntry;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.Material;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.World;
@@ -42,11 +45,13 @@ import java.util.UUID;
 public final class AetherPanel extends JavaPlugin implements Listener {
     private File auditFile;
     private YamlConfiguration audit;
+    private File reportsFile;
+    private YamlConfiguration reports;
     private long startedAt;
     private boolean maintenance;
     private BukkitTask maintenanceTask;
 
-    private enum Menu { DASHBOARD, PLAYERS, PROFILE, CONFIRM, MODERATION, SERVER, PERFORMANCE }
+    private enum Menu { DASHBOARD, PLAYERS, PROFILE, CONFIRM, MODERATION, SERVER, PERFORMANCE, REPORTS, BANS, WORLDS, WORLD_DETAIL, PLUGINS, ANALYTICS, SETTINGS, SEARCH }
 
     private final Set<UUID> vanishedPlayers = new HashSet<>();
     private final Map<UUID, float[]> frozenSpeeds = new HashMap<>();
@@ -55,6 +60,7 @@ public final class AetherPanel extends JavaPlugin implements Listener {
         private final Menu menu;
         private final UUID target;
         private String action;
+        private String data;
         private int page;
         private Inventory inventory;
 
@@ -72,6 +78,7 @@ public final class AetherPanel extends JavaPlugin implements Listener {
         startedAt = System.currentTimeMillis();
         saveDefaultConfig();
         loadAudit();
+        loadReports();
         maintenance = getConfig().getBoolean("maintenance.enabled", false);
         Bukkit.getPluginManager().registerEvents(this, this);
         getLogger().info("AetherPanel enabled. OP-only administration is active.");
@@ -94,6 +101,19 @@ public final class AetherPanel extends JavaPlugin implements Listener {
         auditFile = new File(getDataFolder(), "audit.yml");
         audit = YamlConfiguration.loadConfiguration(auditFile);
         if (!audit.isList("entries")) audit.set("entries", new ArrayList<String>());
+    }
+
+    private void loadReports() {
+        reportsFile = new File(getDataFolder(), "reports.yml");
+        reports = YamlConfiguration.loadConfiguration(reportsFile);
+        if (!reports.isList("open")) reports.set("open", new ArrayList<String>());
+        if (!reports.isList("resolved")) reports.set("resolved", new ArrayList<String>());
+    }
+
+    private void saveReports() {
+        if (reports == null || reportsFile == null) return;
+        try { reports.save(reportsFile); }
+        catch (IOException ex) { getLogger().severe("Could not save reports: " + ex.getMessage()); }
     }
 
     private void saveAudit() {
