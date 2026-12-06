@@ -1,7 +1,10 @@
 # Changelog
 
-## 1.0.0
-- Added OP-only administration dashboard.
-- Added player list pagination and destructive-action confirmation screen.
-- Added explicit vanish and freeze state tracking.
-- Added server controls, performance snapshot and audit logging.
+## 1.1.0
+- Added player report intake and staff resolution GUI.
+- Added active name-ban list and unban controls.
+- Added loaded-world browser and world-specific controls.
+- Added read-only plugin status/version overview.
+- Added staff action analytics from persistent audit records.
+- Added panel settings and online player search.
+- Kept all administration menus OP-only.
