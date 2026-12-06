@@ -359,7 +359,7 @@ public final class AetherPanel extends JavaPlugin implements Listener {
         }
         double heapPercent = max <= 0 ? 0.0 : (used * 100.0 / max);
         put(inv, 20, Material.MAP, "&bLoaded Chunks", "&f" + chunks);
-        put(inv, 22, Material.IRON_GOLEM_SPAWN_EGG, "&dLoaded Entities", "&f" + entities);
+        put(inv, 22, Material.IRON_BLOCK, "&dLoaded Entities", "&f" + entities);
         put(inv, 31, Material.ARMOR_STAND, "&eServer Snapshot",
                 "&7Loaded worlds: &f" + Bukkit.getWorlds().size(),
                 "&7Online players: &f" + Bukkit.getOnlinePlayers().size(),
