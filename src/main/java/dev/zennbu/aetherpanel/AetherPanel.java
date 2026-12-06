@@ -224,8 +224,25 @@ public final class AetherPanel extends JavaPlugin implements Listener {
     }
 
     private void fill(Inventory inventory) {
-        ItemStack pane = item(Material.BLACK_STAINED_GLASS_PANE, "&8 ", List.of());
-        for (int i = 0; i < inventory.getSize(); i++) inventory.setItem(i, pane);
+        ItemStack filler = item(Material.BLACK_STAINED_GLASS_PANE, "&8 ", List.of());
+        ItemStack cyan = item(Material.CYAN_STAINED_GLASS_PANE, "&b ", List.of());
+        ItemStack purple = item(Material.PURPLE_STAINED_GLASS_PANE, "&5 ", List.of());
+        ItemStack accent = item(Material.AMETHYST_SHARD, "&d ", List.of());
+        int size = inventory.getSize();
+        for (int slot = 0; slot < size; slot++) {
+            int row = slot / 9;
+            int column = slot % 9;
+            boolean edge = row == 0 || row == 5 || column == 0 || column == 8;
+            if (!edge) {
+                inventory.setItem(slot, filler);
+            } else if ((row == 0 || row == 5) && (column == 0 || column == 8)) {
+                inventory.setItem(slot, accent);
+            } else if ((row + column) % 2 == 0) {
+                inventory.setItem(slot, cyan);
+            } else {
+                inventory.setItem(slot, purple);
+            }
+        }
     }
 
     private ItemStack item(Material material, String name, List<String> lore) {
